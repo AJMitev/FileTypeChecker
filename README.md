@@ -157,24 +157,23 @@ public bool ValidateUploadedFile(IFormFile file)
 ```
 
 ### Custom File Type Registration
+
+Register the assembly containing your custom type before detecting files.
+
 ```csharp
-// Register your own file type
-public class MyCustomType : FileType
+using FileTypeChecker;
+using FileTypeChecker.Abstracts;
+
+FileTypeValidator.RegisterCustomTypes(typeof(MyCustomType).Assembly);
+
+public sealed class MyCustomType : FileType
 {
-    public override string Name => "My Custom Format";
-    public override string Extension => "mycustom";
-    public override string MimeType => "application/x-mycustom";
-    
-    public override bool IsMatch(byte[] signature, Stream stream)
+    public MyCustomType()
+        : base("My Custom Format", "application/x-mycustom", "mycustom",
+            new byte[] { 0x4D, 0x59, 0x43, 0x54 })
     {
-        return signature.Length >= 4 && 
-               signature[0] == 0x4D && signature[1] == 0x59 && 
-               signature[2] == 0x43 && signature[3] == 0x54;
     }
 }
-
-// Use it
-FileTypeValidator.RegisterType<MyCustomType>();
 ```
 
 > 📚 More examples available in our [Wiki](https://github.com/AJMitev/FileTypeChecker/wiki/How-to-use%3F)
