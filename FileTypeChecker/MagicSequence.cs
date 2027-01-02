@@ -30,7 +30,7 @@
             ? new ReadOnlyCollection<byte>(_data) 
             : new ReadOnlyCollection<byte>(this.TakeComparableSequence(_data));
 
-        public bool Equals(byte[] buffer) => this.GetBytes(buffer).SequenceEqual(Bytes);
+        public bool Equals(byte[] buffer) => this.IsMatch(this.GetBytes(buffer));
 
         public IEnumerator<byte> GetEnumerator()
         {
@@ -69,6 +69,9 @@
 
         private byte[] TakeComparableSequence(IReadOnlyCollection<byte> bytes)
         {
+            if (bytes.Count < _indexToStart)
+                return Array.Empty<byte>();
+
             var first = bytes.Take(_indexToStart)
                 .ToList();
 
@@ -86,7 +89,18 @@
         /// </summary>
         /// <param name="buffer">The byte data to compare against.</param>
         /// <returns>True if the sequences match; otherwise, false.</returns>
-        public bool Equals(ReadOnlySpan<byte> buffer) => this.GetBytes(buffer).SequenceEqual(Bytes);
+        public bool Equals(ReadOnlySpan<byte> buffer) => this.IsMatch(this.GetBytes(buffer));
+
+        private bool IsMatch(ReadOnlyCollection<byte> bytes)
+        {
+            if (bytes.Count == 0)
+                return false;
+
+            if (_indexToStart == 0 && bytes.Count < Bytes.Count)
+                return false;
+
+            return bytes.SequenceEqual(Bytes);
+        }
 
         /// <summary>
         /// Counts the number of matching bytes using ReadOnlySpan for high performance.
@@ -108,13 +122,18 @@
 
             var result = _indexToStart != 0
                 ? this.TakeComparableSequenceSpan(bytes)
-                : bytes.Slice(_bytesToSkip, bytes.Length - _bytesToSkip).ToArray();
+                : bytes.Length <= _bytesToSkip
+                    ? Array.Empty<byte>()
+                    : bytes.Slice(_bytesToSkip, bytes.Length - _bytesToSkip).ToArray();
 
             return new ReadOnlyCollection<byte>(result);
         }
 
         private byte[] TakeComparableSequenceSpan(ReadOnlySpan<byte> bytes)
         {
+            if (bytes.Length < _indexToStart)
+                return Array.Empty<byte>();
+
             var first = bytes.Slice(0, _indexToStart).ToArray().ToList();
             var secondStart = _bytesToSkip + first.Count;
             var secondLength = bytes.Length - secondStart;
