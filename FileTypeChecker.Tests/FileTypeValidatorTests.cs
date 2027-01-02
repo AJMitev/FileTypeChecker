@@ -35,6 +35,26 @@ namespace FileTypeChecker.Tests
         }
 
         [Test]
+        [TestCase(new byte[] { (byte)'[', (byte)']' })]
+        [TestCase(new byte[] { 0x00 })]
+        [TestCase(new byte[] { 0x00, 0x00, 0x00, 0x00 })]
+        [TestCase(new byte[] { 0x00, 0x00, 0x00, 0x00, 0x66 })]
+        public void ShortInputs_ShouldNotBeRecognizedAsFalsePositives(byte[] data)
+        {
+            Assert.IsFalse(FileTypeValidator.IsTypeRecognizable(data));
+            Assert.IsFalse(FileTypeValidator.IsTypeRecognizable((ReadOnlySpan<byte>)data));
+            Assert.Throws<TypeNotFoundException>(() => FileTypeValidator.GetFileType(data));
+            Assert.IsFalse(FileTypeValidator.TryGetFileType((ReadOnlySpan<byte>)data).HasMatch);
+
+            using var stream = new MemoryStream(data);
+            Assert.IsFalse(FileTypeValidator.IsTypeRecognizable(stream));
+            stream.Position = 0;
+            Assert.Throws<TypeNotFoundException>(() => FileTypeValidator.GetFileType(stream));
+            stream.Position = 0;
+            Assert.IsFalse(FileTypeValidator.TryGetFileType(stream).HasMatch);
+        }
+
+        [Test]
         [TestCase("test.bmp")]
         [TestCase("test.jpg")]
         [TestCase("test.png")]
